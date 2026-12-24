@@ -1,0 +1,33 @@
+name: Build Shqip TV Lite
+on:
+  push:
+    branches: [shqiptv-lite]
+    paths: ['LiteTV/**', '.github/workflows/shqiptv-lite.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12'
+      - run: gradle -p LiteTV :app:assembleDebug --stacktrace
+      - run: cp LiteTV/app/build/outputs/apk/debug/app-debug.apk ShqipTV-Lite.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShqipTV-Lite
+          path: ShqipTV-Lite.apk
+      - name: Publish installable test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view lite-v1.0-beta >/dev/null 2>&1 || gh release create lite-v1.0-beta --target "${GITHUB_SHA}" --title "Shqip TV Lite 1.0 Beta" --notes "Separate lightweight Android TV IPTV player test build. Device performance not yet verified." --prerelease
+          gh release upload lite-v1.0-beta ShqipTV-Lite.apk --clobber
